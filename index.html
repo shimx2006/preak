@@ -79,7 +79,7 @@ button.ok{background:#1faa62}button.no{background:#d13b4b}
 <div class="snow" id="snow"></div><div id="toast"></div><div id="lb"></div>
 <div class="wrap">
 <header>
-<svg viewBox="0 0 120 120" aria-label="산타"><circle cx="60" cy="68" r="38" fill="#ffd9b8"/><path d="M18 74c0 34 20 42 42 42s42-8 42-42c-14 8-28 6-42 6S32 82 18 74z" fill="#fff"/><circle cx="60" cy="74" r="9" fill="#ffb98f"/><circle cx="45" cy="60" r="4" fill="#12307a"/><circle cx="75" cy="60" r="4" fill="#12307a"/><path d="M42 50q-6-3-10 0M78 50q6-3 10 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M16 58c2-34 20-50 46-50 12 0 20 4 26 10l-8 8c-14-8-34-4-34 32z" fill="#e8283c"/><path d="M14 54h92c2 6 0 12-4 14H18c-4-2-6-8-4-14z" fill="#fff"/><circle cx="92" cy="18" r="9" fill="#fff"/><path d="M50 90q10 8 20 0" stroke="#e8283c" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+<svg viewBox="0 0 120 120" aria-label="산타"><circle cx="60" cy="58" r="31" fill="#ffd9b8"/><circle cx="42" cy="66" r="5" fill="#ffb4a0" opacity=".7"/><circle cx="78" cy="66" r="5" fill="#ffb4a0" opacity=".7"/><circle cx="48" cy="56" r="3.6" fill="#12307a"/><circle cx="72" cy="56" r="3.6" fill="#12307a"/><path d="M22 60C20 98 38 116 60 116S100 98 98 60C88 78 74 84 60 84S32 78 22 60z" fill="#fff"/><ellipse cx="49" cy="74" rx="13" ry="7" fill="#fff" stroke="#dbe6fb" stroke-width="1.5"/><ellipse cx="71" cy="74" rx="13" ry="7" fill="#fff" stroke="#dbe6fb" stroke-width="1.5"/><circle cx="60" cy="66" r="6" fill="#ff9d86"/><path d="M52 90q8 6 16 0" stroke="#e8283c" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M26 42C26 20 42 8 62 8S92 22 94 42z" fill="#e8283c"/><path d="M72 10Q104 8 102 36" stroke="#e8283c" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="102" cy="40" r="8" fill="#fff"/><rect x="20" y="36" width="80" height="16" rx="8" fill="#fff" stroke="#dbe6fb" stroke-width="1.5"/></svg>
 <div><h1>🎄 스니핏 <span>미션 레이스</span></h1><div class="sub" id="sub">완성본(이미지·링크)을 제출하면 순위가 실시간으로 바뀝니다 ⚡</div></div>
 <div class="live" id="live">● LIVE</div>
 </header>
@@ -246,7 +246,7 @@ const num=r=>({...r,ts:Number(r.ts)});
 const rid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function refresh(){
   const [a,b,c]=await Promise.all([sb.from("teams").select("*"),sb.from("submissions").select("*"),sb.from("voids").select("id")]);
-  if(a.error||b.error||c.error)throw new Error("fetch");
+  const er=a.error||b.error||c.error;if(er)throw new Error((er.code||"")+" "+(er.message||""));
   teams=a.data.map(num).sort((x,y)=>x.ts-y.ts);
   const next={};b.data.forEach(r=>next[r.id]=num(r));
   voids={};c.data.forEach(r=>voids[r.id]=true);
@@ -319,7 +319,7 @@ async function init(){
   if(SB_URL.includes("YOUR-PROJECT")||!window.supabase){$("warn").textContent="⚠ 파일 위쪽의 SB_URL / SB_KEY에 Supabase 값을 넣어 주세요.";$("warn").style.display="block";return}
   sb=supabase.createClient(SB_URL,SB_KEY);
   if(pw)await adminLogin(pw).catch(()=>{});
-  try{await refresh()}catch(_){$("warn").textContent="⚠ 서버 연결 실패 — 설정과 인터넷을 확인해 주세요";$("warn").style.display="block"}
+  try{await refresh()}catch(e){$("warn").textContent="⚠ 서버 연결 실패 — "+(e&&e.message||e);$("warn").style.display="block"}
   sb.channel("race").on("postgres_changes",{event:"*",schema:"public"},safeRefresh).subscribe();
   setInterval(safeRefresh,5000);
 }
