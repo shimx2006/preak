@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>스니핏 크리스마스 미션 레이스</title>
+<style>
+:root{--bg1:#0b2a6f;--bg2:#1747c9;--card:rgba(255,255,255,.12);--tx:#fff;--mut:#bcd2ff;--gold:#ffd23f;--red:#ff4d5e;--green:#3ddc84;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#06193f;--bg2:#0f3392}}
+:root[data-theme="dark"]{--bg1:#06193f;--bg2:#0f3392}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--tx);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.snow i{position:absolute;top:-20px;color:#fff;opacity:.8;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.wrap{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:14px 20px 40px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header svg{width:76px;height:76px;flex:none;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px) rotate(3deg)}}
+h1{margin:0;font-size:clamp(24px,3vw,40px);line-height:1.1;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+h1 span{color:var(--gold)}
+.sub{color:var(--mut);margin-top:4px}
+.live{margin-left:auto;background:var(--red);padding:6px 14px;border-radius:99px;font-weight:800;animation:pulse 1.4s infinite}
+.live.adm{background:#7a4dff;animation:none}
+@keyframes pulse{50%{opacity:.55}}
+.grid{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:16px;margin-top:14px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+@media(min-width:900px){body.scr{height:100vh;overflow:hidden}body.scr .wrap{height:100vh;display:flex;flex-direction:column}body.scr .grid{flex:1;min-height:0}body.scr .grid>*{min-height:0;overflow:auto}}
+.card{background:var(--card);border:2px solid rgba(255,255,255,.18);border-radius:22px;padding:16px;backdrop-filter:blur(6px)}
+.card h2{margin:0 0 10px;font-size:20px}
+#board{position:relative}
+.row{position:absolute;left:0;right:0;display:flex;align-items:center;gap:12px;padding:0 14px;border-radius:16px;background:#fff;color:#12307a;font-weight:800;box-shadow:0 5px 0 rgba(0,0,0,.22);transition:transform .9s cubic-bezier(.3,1.3,.5,1)}
+.row .rk{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:#e4ecff;flex:none}
+.row.r1{background:linear-gradient(90deg,#ffe27a,#fff3c2)}.row.r1 .rk{background:var(--gold)}
+.row .nm{flex:1;min-width:0;font-size:clamp(18px,2vw,28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dots{display:flex;gap:4px}.dots b{width:12px;height:12px;border-radius:50%;background:#d5deef}.dots b.on{background:var(--green);box-shadow:0 0 0 2px #b8f2d3}
+.row .pt{font-size:clamp(22px,2.4vw,34px);min-width:90px;text-align:right;font-variant-numeric:tabular-nums}
+.row.pop{animation:pop .7s}@keyframes pop{30%{scale:1.04;background:#d9ffe9}}
+.empty{color:var(--mut);text-align:center;padding:30px 0}
+.missions{display:grid;gap:8px}
+.m{display:flex;gap:10px;align-items:flex-start;background:rgba(0,0,0,.18);border-radius:14px;padding:10px 12px}
+.m .n{background:var(--gold);color:#0b2a6f;font-weight:900;border-radius:10px;min-width:34px;height:34px;display:grid;place-items:center}
+.m .t{font-size:14px;line-height:1.35}.m .t small{color:var(--mut);display:block;margin-top:2px}
+.m .w{margin-left:auto;font-size:12px;text-align:right;color:var(--gold);white-space:nowrap}
+form{display:grid;gap:10px}
+select,input,button{font:inherit;border-radius:12px;border:0;padding:12px;width:100%}
+select,input[type=text],input[type=url]{background:#fff;color:#12307a;font-weight:700}
+input[type=file]{background:rgba(255,255,255,.15);color:#fff;font-size:14px}
+button{background:var(--red);color:#fff;font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 5px 0 #b82636}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #b82636}
+button:disabled{opacity:.5}
+button.sm{width:auto;font-size:13px;padding:7px 11px;box-shadow:none;background:#2c5fe0}
+button.ok{background:#1faa62}button.no{background:#d13b4b}
+.or{text-align:center;color:var(--mut);font-size:13px}
+.hr{height:1px;background:rgba(255,255,255,.2);margin:14px 0}
+.feed{display:grid;gap:6px;font-size:14px}
+.feed div{background:rgba(0,0,0,.18);padding:8px 10px;border-radius:10px}
+.feed time{color:var(--mut);font-size:12px;margin-right:6px}
+#toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-140%);background:var(--gold);color:#0b2a6f;font-weight:900;padding:12px 22px;border-radius:99px;z-index:9;transition:transform .5s cubic-bezier(.3,1.5,.5,1);box-shadow:0 6px 0 rgba(0,0,0,.25);max-width:92vw;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+.warn{background:#ffb02e;color:#3b2500;padding:8px 12px;border-radius:12px;font-weight:700;margin-top:12px;display:none}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.tags span{background:rgba(0,0,0,.25);padding:4px 10px;border-radius:99px;font-size:13px}
+/* admin */
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.tools select{width:auto}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.sc{background:rgba(0,0,0,.25);border-radius:18px;padding:12px;display:grid;gap:8px;align-content:start}
+.sc.void{opacity:.55;outline:3px dashed var(--red)}
+.sc .th{height:170px;border-radius:12px;background:rgba(255,255,255,.1);display:grid;place-items:center;overflow:hidden}
+.sc .th img{width:100%;height:100%;object-fit:contain;cursor:zoom-in}
+.sc a{color:var(--gold);word-break:break-all}
+.badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:800;background:var(--green);color:#063}
+.badge.v{background:var(--red);color:#fff}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:20;display:none;place-items:center}#lb img{max-width:94vw;max-height:94vh}
+</style>
+</head>
+<body class="scr">
+<div class="snow" id="snow"></div><div id="toast"></div><div id="lb"></div>
+<div class="wrap">
+<header>
+<svg viewBox="0 0 120 120" aria-label="산타"><circle cx="60" cy="68" r="38" fill="#ffd9b8"/><path d="M18 74c0 34 20 42 42 42s42-8 42-42c-14 8-28 6-42 6S32 82 18 74z" fill="#fff"/><circle cx="60" cy="74" r="9" fill="#ffb98f"/><circle cx="45" cy="60" r="4" fill="#12307a"/><circle cx="75" cy="60" r="4" fill="#12307a"/><path d="M42 50q-6-3-10 0M78 50q6-3 10 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M16 58c2-34 20-50 46-50 12 0 20 4 26 10l-8 8c-14-8-34-4-34 32z" fill="#e8283c"/><path d="M14 54h92c2 6 0 12-4 14H18c-4-2-6-8-4-14z" fill="#fff"/><circle cx="92" cy="18" r="9" fill="#fff"/><path d="M50 90q10 8 20 0" stroke="#e8283c" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+<div><h1>🎄 스니핏 <span>미션 레이스</span></h1><div class="sub" id="sub">완성본(이미지·링크)을 제출하면 순위가 실시간으로 바뀝니다 ⚡</div></div>
+<div class="live" id="live">● LIVE</div>
+</header>
+<div class="warn" id="warn"></div>
+
+<!-- 참가자 / 현장 스크린 -->
+<div id="vPlay" class="grid">
+<section class="card"><h2>🏆 실시간 순위</h2><div id="board"></div></section>
+<aside style="display:grid;gap:16px;align-content:start">
+<section class="card">
+<h2>🎅 팀 등록</h2>
+<form id="tf"><input type="text" id="tname" placeholder="우리 팀 이름 (최대 12자)" maxlength="12"><button type="submit">팀 등록하기</button></form>
+<div class="note" id="tcount"></div>
+<div class="hr"></div>
+<h2>🎁 완성본 제출</h2>
+<form id="f">
+<select id="team"></select><select id="mis"></select>
+<input type="file" id="img" accept="image/*">
+<div class="or">— 또는 —</div>
+<input type="url" id="link" placeholder="링크 붙여넣기 (https://...)">
+<input type="text" id="memo" placeholder="한 줄 메모 (선택)" maxlength="200">
+<button type="submit" id="sbtn">제출하고 순위 올리기 🚀</button>
+</form>
+<div class="note">이미지 또는 링크가 있어야 제출돼요. 같은 팀은 노트북 2대 중 어디서 내도 한 팀! 운영진이 확인 후 부적합하면 무효 처리되고, 이 경우 다시 제출할 수 있어요.</div>
+</section>
+</aside>
+<aside style="display:grid;gap:16px;align-content:start">
+<section class="card"><h2>🗺 미션 현황</h2><div class="missions" id="missions"></div>
+<div class="note">미션별 제출 순서대로 100 · 80 · 60 · 50 · 40 · 30점</div></section>
+<section class="card"><h2>📣 방금 제출된 미션</h2><div class="feed" id="feed"></div></section>
+</aside>
+</div>
+
+<!-- 운영진 -->
+<div id="vAdm" style="display:none">
+<section class="card" style="margin-top:14px">
+<h2>🛡 제출물 검수</h2>
+<div id="denied" class="empty" style="display:none">운영진 비밀번호를 입력하세요<br><br><input type="password" id="admPw" style="width:220px;display:inline-block"> <button class="sm" id="admLogin">입장</button></div>
+<div id="admBody">
+<div class="tools"><select id="fTeam"></select><select id="fMis"></select><select id="fSt"><option value="">전체 상태</option><option value="ok">유효</option><option value="void">무효</option></select><button class="sm" id="toScreen">📺 스크린 화면으로</button></div>
+<div class="tags" id="admStat"></div>
+<div class="sg" id="sg" style="margin-top:14px"></div>
+<div class="hr"></div>
+<h2>👥 팀 관리</h2><div id="admTeams" class="tags"></div>
+</div>
+</section>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script>
+const MISSIONS=[
+ {id:1,t:"메타 광고 상위 10~20% 뷰티 광고 찾기",s:"최근 7일 · 1분 미션"},
+ {id:3,t:"특정 장면·대사가 나오는 뷰티 광고 찾기",s:"영상 내용·음성 검색"},
+ {id:4,t:"경쟁 브랜드 2곳 광고 소재 비교",s:"브랜드 아카이브 활용"},
+ {id:5,t:"크롬 익스텐션으로 보드에 게시물 저장",s:"3개 계정 · 4주 전 콘텐츠"},
+ {id:6,t:"인플루언서 콘텐츠 성과 합산 퀴즈",s:"조회수 중앙값 + 참여율 + …"},
+ {id:7,t:"신규 브랜드 레퍼런스 3개 + AI 시안",s:"레퍼런스·선정 이유·시안 제출"}
+];
+const PTS=[100,80,60,50,40,30], MAXTEAMS=6;
+let teams=[],subs={},voids={},db=null,assets=null,isAdmin=false,loaded=false,seen=new Set(),prevRank={},busy=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=ts=>new Date(ts).toLocaleTimeString("ko-KR",{hour12:false});
+const tName=id=>(teams.find(t=>t.id===id)||{}).name||"(삭제된 팀)";
+const isAdminView=()=>location.hash==="#admin";
+
+(()=>{const s=$("snow");for(let i=0;i<36;i++){const e=document.createElement("i");e.textContent="❄";e.style.left=Math.random()*100+"%";e.style.fontSize=(10+Math.random()*16)+"px";e.style.animationDuration=(6+Math.random()*9)+"s";e.style.animationDelay=(-Math.random()*12)+"s";s.appendChild(e)}})();
+
+// 유효 제출만 순서대로 점수
+function compute(){
+  const alive=Object.entries(subs).map(([id,s])=>({id,...s})).filter(s=>!voids[s.id]&&teams.some(t=>t.id===s.team));
+  const info={},tot={},winners={};
+  teams.forEach(t=>tot[t.id]={id:t.id,pts:0,done:{},last:0});
+  MISSIONS.forEach(m=>{
+    const used=new Set();
+    alive.filter(s=>s.m===m.id).sort((a,b)=>a.ts-b.ts).forEach(s=>{
+      if(used.has(s.team)){info[s.id]={dup:true};return}
+      const k=used.size;used.add(s.team);
+      const p=PTS[k]??30;info[s.id]={rank:k+1,pts:p};
+      const T=tot[s.team];T.pts+=p;T.done[m.id]=true;T.last=Math.max(T.last,s.ts);
+      if(k===0)winners[m.id]=s.team;
+    });
+  });
+  const list=Object.values(tot).sort((a,b)=>b.pts-a.pts||(a.last||9e15)-(b.last||9e15)||teams.findIndex(t=>t.id===a.id)-teams.findIndex(t=>t.id===b.id));
+  return {list,winners,info};
+}
+
+const rowEls={};
+function renderBoard(){
+  const {list,winners}=compute(), b=$("board");
+  const n=Math.max(list.length,1);
+  const P=Math.max(72,Math.min(120,Math.floor((b.parentElement.clientHeight-64)/Math.max(MAXTEAMS,n))||76));
+  b.style.height=(n*P)+"px";
+  Object.keys(rowEls).forEach(id=>{if(!list.find(t=>t.id===id)){rowEls[id].remove();delete rowEls[id]}});
+  if(!list.length){b.innerHTML='<div class="empty">아직 등록된 팀이 없어요.<br>팀 이름을 등록해 주세요 🎅</div>';return}
+  const em=b.querySelector(".empty");if(em)em.remove();
+  list.forEach((T,rank)=>{
+    let el=rowEls[T.id];
+    if(!el){el=document.createElement("div");el.innerHTML='<div class="rk"></div><div class="nm"></div><div class="dots"></div><div class="pt"></div>';b.appendChild(el);rowEls[T.id]=el;el.style.transform=`translateY(${rank*P}px)`}
+    el.style.height=(P-8)+"px";el.style.transform=`translateY(${rank*P}px)`;
+    el.className="row"+(rank===0&&T.pts>0?" r1":"");
+    el.children[0].textContent=["🥇","🥈","🥉"][rank]||(rank+1);
+    el.children[1].textContent=tName(T.id);
+    el.children[2].innerHTML=MISSIONS.map(m=>`<b class="${T.done[m.id]?"on":""}"></b>`).join("");
+    el.children[3].textContent=T.pts+"점";
+    if(loaded&&prevRank[T.id]!==undefined&&prevRank[T.id]!==rank)el.classList.add("pop");
+    prevRank[T.id]=rank;
+  });
+  $("missions").innerHTML=MISSIONS.map(m=>{const w=winners[m.id];return `<div class="m"><div class="n">${m.id}</div><div class="t">${esc(m.t)}<small>${esc(m.s)}</small></div><div class="w">${w?"🏁 "+esc(tName(w))+"<br>선착":"아직 아무도!"}</div></div>`}).join("");
+}
+function renderFeed(){
+  const {info}=compute();
+  const l=Object.entries(subs).filter(([id,s])=>!voids[id]&&info[id]&&!info[id].dup).map(([id,s])=>({id,...s})).sort((a,b)=>b.ts-a.ts).slice(0,20);
+  $("feed").innerHTML=l.length?l.map(x=>`<div><time>${fmt(x.ts)}</time><b>${esc(tName(x.team))}</b> · 미션 ${x.m} ${x.kind==="img"?"🖼":"🔗"} <b style="color:var(--gold)">+${info[x.id].pts}</b></div>`).join(""):"<div>아직 제출이 없어요. 첫 주인공은?</div>";
+}
+function renderForm(){
+  const tv=$("team").value,mv=$("mis").value;
+  $("team").innerHTML=teams.length?teams.map(t=>`<option value="${t.id}">🎅 ${esc(t.name)} 팀</option>`).join(""):'<option value="">먼저 팀을 등록하세요</option>';
+  $("mis").innerHTML=MISSIONS.map(m=>`<option value="${m.id}">미션 ${m.id} · ${esc(m.t)}</option>`).join("");
+  if(tv)$("team").value=tv;if(mv)$("mis").value=mv;
+  $("tcount").textContent=`등록된 팀 ${teams.length} / ${MAXTEAMS}`;
+}
+function renderAdmin(){
+  $("denied").style.display=isAdmin?"none":"block";$("admBody").style.display=isAdmin?"block":"none";
+  if(!isAdmin)return;
+  const ft=$("fTeam").value,fm=$("fMis").value,fs=$("fSt").value;
+  $("fTeam").innerHTML='<option value="">전체 팀</option>'+teams.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("");
+  $("fMis").innerHTML='<option value="">전체 미션</option>'+MISSIONS.map(m=>`<option value="${m.id}">미션 ${m.id}</option>`).join("");
+  $("fTeam").value=ft;$("fMis").value=fm;
+  const {info}=compute();
+  const all=Object.entries(subs).map(([id,s])=>({id,...s})).sort((a,b)=>b.ts-a.ts);
+  $("admStat").innerHTML=`<span>전체 ${all.length}건</span><span>유효 ${all.filter(s=>!voids[s.id]).length}건</span><span>무효 ${all.filter(s=>voids[s.id]).length}건</span>`;
+  const l=all.filter(s=>(!ft||s.team===ft)&&(!fm||s.m==fm)&&(!fs||(fs==="void")===!!voids[s.id]));
+  $("sg").innerHTML=l.length?l.map(s=>{
+    const v=!!voids[s.id],i=info[s.id]||{};
+    const body=s.kind==="img"?`<div class="th"><img src="${esc(s.url)}" data-zoom="${esc(s.url)}" alt="제출 이미지"></div>`:`<div class="th"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.url)}</a></div>`;
+    return `<div class="sc ${v?"void":""}">${body}<div><b>${esc(tName(s.team))}</b> · 미션 ${s.m}<br><small>${fmt(s.ts)} 제출 ${s.memo?"· "+esc(s.memo):""}</small></div><div>${v?'<span class="badge v">무효</span>':`<span class="badge">유효${i.rank?` · ${i.rank}등 +${i.pts}점`:i.dup?" · 중복":""}</span>`}</div><div>${v?`<button class="sm ok" data-restore="${s.id}">복구</button>`:`<button class="sm no" data-void="${s.id}">무효 처리</button>`} ${s.kind==="img"?`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">원본 열기</a>`:""}</div></div>`;
+  }).join(""):'<div class="empty">조건에 맞는 제출물이 없어요.</div>';
+  $("admTeams").innerHTML=teams.map(t=>`<span>${esc(t.name)} <button class="sm no" data-delteam="${t.id}">삭제</button></span>`).join("")||"<span>등록된 팀 없음</span>";
+}
+function view(){
+  const a=isAdminView();document.body.classList.toggle("scr",!a);
+  $("vPlay").style.display=a?"none":"";$("vAdm").style.display=a?"":"none";
+  $("live").textContent=a?"🛡 운영진 모드":"● LIVE";$("live").classList.toggle("adm",a);
+  renderAll();
+}
+function renderAll(){
+  if(isAdminView()){renderAdmin();return}
+  renderForm();renderBoard();renderFeed();
+}
+addEventListener("hashchange",view);addEventListener("resize",()=>{if(!isAdminView())renderBoard()});
+
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),3500)}
+function confetti(){for(let i=0;i<40;i++){const e=document.createElement("i");e.textContent=["🎉","⭐","❄","🎁"][i%4];e.style.cssText=`position:fixed;top:-20px;left:${Math.random()*100}%;font-size:${16+Math.random()*18}px;z-index:8;pointer-events:none;font-style:normal;transition:transform ${2+Math.random()*1.5}s ease-in,opacity 2.5s`;document.body.appendChild(e);requestAnimationFrame(()=>{e.style.transform=`translateY(105vh) rotate(${Math.random()*720}deg)`;e.style.opacity=0});setTimeout(()=>e.remove(),4000)}}
+
+// 이미지 축소 (업로드 속도)
+function shrink(file){return new Promise(res=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const r=Math.min(1,1800/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=im.width*r;c.height=im.height*r;c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);res(b||file)},"image/jpeg",.88)};im.onerror=()=>res(file);im.src=u})}
+
+const SB_URL="https://nisevvqzylefbvxrtrgq.supabase.co", SB_KEY="sb_publishable_IwE9PsqNz0q1ebePKKIuXQ_dfCARd43";
+let sb=null,pw="";
+try{pw=sessionStorage.getItem("adm")||""}catch(_){}
+const num=r=>({...r,ts:Number(r.ts)});
+const rid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function refresh(){
+  const [a,b,c]=await Promise.all([sb.from("teams").select("*"),sb.from("submissions").select("*"),sb.from("voids").select("id")]);
+  if(a.error||b.error||c.error)throw new Error("fetch");
+  teams=a.data.map(num).sort((x,y)=>x.ts-y.ts);
+  const next={};b.data.forEach(r=>next[r.id]=num(r));
+  voids={};c.data.forEach(r=>voids[r.id]=true);
+  const fresh=Object.keys(next).filter(id=>!seen.has(id));
+  subs=next;renderAll();
+  if(loaded&&!isAdminView())fresh.forEach(id=>{toast(`🎅 ${tName(next[id].team)} 팀이 미션 ${next[id].m} 제출!`);confetti()});
+  Object.keys(next).forEach(id=>seen.add(id));loaded=true;
+}
+const safeRefresh=()=>refresh().catch(()=>{});
+
+$("tf").addEventListener("submit",async e=>{
+  e.preventDefault();if(!sb)return toast("서버 설정이 필요해요");
+  const name=$("tname").value.trim();if(!name)return;
+  if(teams.length>=MAXTEAMS)return toast(`팀은 최대 ${MAXTEAMS}개까지예요`);
+  if(teams.some(t=>t.name.toLowerCase()===name.toLowerCase()))return toast("이미 있는 팀 이름이에요");
+  const id=rid("t");
+  const {error}=await sb.from("teams").insert({id,name});
+  if(error)return toast("등록 실패: 다시 시도해 주세요");
+  $("tname").value="";toast(`🎅 ${name} 팀 등록 완료!`);await safeRefresh();$("team").value=id;
+});
+
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();if(busy)return;if(!sb)return toast("서버 설정이 필요해요");
+  const team=$("team").value,m=+$("mis").value,memo=$("memo").value.trim(),file=$("img").files[0],link=$("link").value.trim();
+  if(!team)return toast("먼저 팀을 등록해 주세요");
+  if(!file&&!link)return toast("이미지 또는 링크를 올려야 제출돼요!");
+  if(link&&!/^https:\/\//i.test(link))return toast("링크는 https:// 로 시작해야 해요");
+  if(Object.entries(subs).some(([id,s])=>s.team===team&&s.m===m&&!voids[id]))return toast("이미 제출한 미션이에요 (무효 시 재제출 가능)");
+  busy=true;$("sbtn").disabled=true;$("sbtn").textContent="올리는 중… ⏳";
+  try{
+    const id=rid("s");let kind="link",url=link;
+    if(file){
+      const blob=await shrink(file),path=`${team}/${id}.jpg`;
+      const up=await sb.storage.from("proofs").upload(path,blob,{contentType:blob.type||"image/jpeg"});
+      if(up.error)throw up.error;
+      kind="img";url=sb.storage.from("proofs").getPublicUrl(path).data.publicUrl;
+    }
+    const {error}=await sb.from("submissions").insert({id,team,m,kind,url,memo});
+    if(error)throw error;
+    $("img").value="";$("link").value="";$("memo").value="";await safeRefresh();
+  }catch(err){toast("제출 실패: 다시 시도해 주세요")}
+  busy=false;$("sbtn").disabled=false;$("sbtn").textContent="제출하고 순위 올리기 🚀";
+});
+
+async function adminLogin(p){
+  const {data}=await sb.rpc("admin_check",{pw:p});
+  isAdmin=data===true;if(isAdmin){pw=p;try{sessionStorage.setItem("adm",p)}catch(_){}}
+  return isAdmin;
+}
+document.addEventListener("click",async e=>{
+  const d=e.target.dataset||{};
+  try{
+    if(d.zoom){const lb=$("lb");lb.innerHTML=`<img src="${esc(d.zoom)}" alt="">`;lb.style.display="grid";return}
+    if(e.target.closest("#lb")){$("lb").style.display="none";return}
+    if(e.target.id==="toScreen"){location.hash="";return}
+    if(e.target.id==="admLogin"){if(await adminLogin($("admPw").value))renderAll();else toast("비밀번호가 달라요");return}
+    if(!isAdmin||!sb)return;
+    let r;
+    if(d.void){if(!confirm("이 제출물을 무효 처리할까요? 해당 팀은 재제출할 수 있어요."))return;r=await sb.rpc("admin_void",{pw,sid:d.void,val:true})}
+    else if(d.restore)r=await sb.rpc("admin_void",{pw,sid:d.restore,val:false});
+    else if(d.delteam){if(!confirm("팀을 삭제할까요? 이 팀의 제출물은 순위에서 빠져요."))return;r=await sb.rpc("admin_del_team",{pw,tid:d.delteam})}
+    else return;
+    if(r.error)toast("처리 실패 (운영진 비밀번호 확인)");else await safeRefresh();
+  }catch(_){toast("처리 실패")}
+});
+["fTeam","fMis","fSt"].forEach(id=>$(id).addEventListener("change",renderAdmin));
+
+async function init(){
+  view();
+  if(SB_URL.includes("YOUR-PROJECT")||!window.supabase){$("warn").textContent="⚠ 파일 위쪽의 SB_URL / SB_KEY에 Supabase 값을 넣어 주세요.";$("warn").style.display="block";return}
+  sb=supabase.createClient(SB_URL,SB_KEY);
+  if(pw)await adminLogin(pw).catch(()=>{});
+  try{await refresh()}catch(_){$("warn").textContent="⚠ 서버 연결 실패 — 설정과 인터넷을 확인해 주세요";$("warn").style.display="block"}
+  sb.channel("race").on("postgres_changes",{event:"*",schema:"public"},safeRefresh).subscribe();
+  setInterval(safeRefresh,5000);
+}
+init();
+</script>
+</body>
+</html>
