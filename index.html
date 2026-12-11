@@ -76,6 +76,11 @@ button.ok{background:#1faa62}button.no{background:#d13b4b}
 .nav{display:flex;gap:8px;margin-top:10px}.nav a{color:#fff;text-decoration:none;background:rgba(255,255,255,.14);padding:8px 14px;border-radius:99px;font-weight:800;font-size:14px}.nav a.on{background:var(--gold);color:#0b2a6f}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}.tab{width:auto;font-size:15px;padding:10px 14px;box-shadow:none;background:rgba(255,255,255,.16)}.tab.on{background:var(--gold);color:#0b2a6f}
 .rg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}@media(max-width:900px){.rg{grid-template-columns:1fr}}.rg .th{height:min(32vh,300px)}
+textarea{font:inherit;border-radius:12px;border:0;padding:12px;width:100%;background:#fff;color:#12307a;font-weight:700;resize:vertical}
+.mf{display:grid;gap:8px;width:100%;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.sc .th .mf.one{display:block;height:100%}.sc .th .mf img{width:100%;height:120px;object-fit:contain;background:rgba(0,0,0,.2);border-radius:8px;cursor:zoom-in}.sc .th .mf.one img{height:100%}
+.sc .th .mf a{display:block;padding:6px;font-size:13px}
+.sc .th.m{height:auto;max-height:340px;overflow:auto;align-items:start;padding:6px}
 </style>
 </head>
 <body class="scr">
@@ -101,13 +106,13 @@ button.ok{background:#1faa62}button.no{background:#d13b4b}
 <h2>🎁 완성본 제출</h2>
 <form id="f">
 <select id="team"></select><select id="mis"></select>
-<input type="file" id="img" accept="image/*">
+<input type="file" id="img" accept="image/*,.pdf" multiple>
 <div class="or">— 또는 —</div>
-<input type="url" id="link" placeholder="링크 붙여넣기 (https://...)">
+<textarea id="link" rows="2" placeholder="링크 (여러 개면 한 줄에 하나씩, https://...)"></textarea>
 <input type="text" id="memo" placeholder="한 줄 메모 (선택)" maxlength="200">
 <button type="submit" id="sbtn">제출하고 순위 올리기 🚀</button>
 </form>
-<div class="note">이미지 또는 링크가 있어야 제출돼요. 같은 팀은 노트북 2대 중 어디서 내도 한 팀! 운영진이 확인 후 부적합하면 무효 처리되고, 이 경우 다시 제출할 수 있어요.</div>
+<div class="note">이미지·PDF·링크를 여러 개 함께 올릴 수 있어요(최대 12개). 하나는 꼭 있어야 제출돼요. 같은 팀은 노트북 2대 중 어디서 내도 한 팀! 운영진이 확인 후 부적합하면 무효 처리되고, 이 경우 다시 제출할 수 있어요.</div>
 </section>
 </aside>
 <aside style="display:grid;gap:16px;align-content:start">
@@ -174,6 +179,13 @@ function compute(){
   return {list,winners,info};
 }
 
+const getItems=s=>Array.isArray(s.files)&&s.files.length?s.files:[{k:s.kind,u:s.url}];
+const okUrl=u=>/^https:\/\//i.test(u||"");
+function thumbs(s){
+  const it=getItems(s),one=it.length===1;
+  const cell=x=>!okUrl(x.u)?`<span>${esc(x.u)}</span>`:x.k==="img"?`<img src="${esc(x.u)}" data-zoom="${esc(x.u)}" alt="제출 이미지">`:`<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${x.k==="file"?"📄 "+esc(x.n||"파일"):"🔗 "+esc(x.u)}</a>`;
+  return `<div class="th${one?"":" m"}"><div class="mf${one?" one":""}">${it.map(cell).join("")}</div></div>`;
+}
 const rowEls={};
 function renderBoard(){
   const {list,winners}=compute(), b=$("board");
@@ -200,7 +212,7 @@ function renderBoard(){
 function renderFeed(){
   const {info}=compute();
   const l=Object.entries(subs).filter(([id,s])=>!voids[id]&&info[id]&&!info[id].dup).map(([id,s])=>({id,...s})).sort((a,b)=>b.ts-a.ts).slice(0,20);
-  $("feed").innerHTML=l.length?l.map(x=>`<div><time>${fmt(x.ts)}</time><b>${esc(tName(x.team))}</b> · 미션 ${x.m} ${x.kind==="img"?"🖼":"🔗"} <b style="color:var(--gold)">+${info[x.id].pts}</b></div>`).join(""):"<div>아직 제출이 없어요. 첫 주인공은?</div>";
+  $("feed").innerHTML=l.length?l.map(x=>`<div><time>${fmt(x.ts)}</time><b>${esc(tName(x.team))}</b> · 미션 ${x.m} ${getItems(x).length>1?"📎×"+getItems(x).length:(x.kind==="img"?"🖼":"🔗")} <b style="color:var(--gold)">+${info[x.id].pts}</b></div>`).join(""):"<div>아직 제출이 없어요. 첫 주인공은?</div>";
 }
 function renderForm(){
   const tv=$("team").value,mv=$("mis").value;
@@ -222,8 +234,8 @@ function renderAdmin(){
   const l=all.filter(s=>(!ft||s.team===ft)&&(!fm||s.m==fm)&&(!fs||(fs==="void")===!!voids[s.id]));
   $("sg").innerHTML=l.length?l.map(s=>{
     const v=!!voids[s.id],i=info[s.id]||{};
-    const body=s.kind==="img"?`<div class="th"><img src="${esc(s.url)}" data-zoom="${esc(s.url)}" alt="제출 이미지"></div>`:`<div class="th"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.url)}</a></div>`;
-    return `<div class="sc ${v?"void":""}">${body}<div><b>${esc(tName(s.team))}</b> · 미션 ${s.m}<br><small>${fmt(s.ts)} 제출 ${s.memo?"· "+esc(s.memo):""}</small></div><div>${v?'<span class="badge v">무효</span>':`<span class="badge">유효${i.rank?` · ${i.rank}등 +${i.pts}점`:i.dup?" · 중복":""}</span>`}</div><div>${v?`<button class="sm ok" data-restore="${s.id}">복구</button>`:`<button class="sm no" data-void="${s.id}">무효 처리</button>`} ${s.kind==="img"?`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">원본 열기</a>`:""}</div></div>`;
+    const body=thumbs(s);
+    return `<div class="sc ${v?"void":""}">${body}<div><b>${esc(tName(s.team))}</b> · 미션 ${s.m}<br><small>${fmt(s.ts)} 제출 ${s.memo?"· "+esc(s.memo):""}</small></div><div>${v?'<span class="badge v">무효</span>':`<span class="badge">유효${i.rank?` · ${i.rank}등 +${i.pts}점`:i.dup?" · 중복":""}</span>`}</div><div>${v?`<button class="sm ok" data-restore="${s.id}">복구</button>`:`<button class="sm no" data-void="${s.id}">무효 처리</button>`}</div></div>`;
   }).join(""):'<div class="empty">조건에 맞는 제출물이 없어요.</div>';
   $("admTeams").innerHTML=teams.map(t=>`<span>${esc(t.name)} <button class="sm no" data-delteam="${t.id}">삭제</button></span>`).join("")||"<span>등록된 팀 없음</span>";
 }
@@ -238,7 +250,7 @@ function renderResults(){
   Object.entries(subs).forEach(([id,s])=>{if(s.team===resTeam&&!voids[id]&&info[id]&&!info[id].dup)mine[s.m]={id,...s}});
   $("resBody").innerHTML=MISSIONS.map(m=>{
     const s=mine[m.id],i=s?info[s.id]:null;
-    const body=!s?'<div class="th" style="color:var(--mut)">미제출</div>':s.kind==="img"?`<div class="th"><img src="${esc(s.url)}" data-zoom="${esc(s.url)}" alt="제출 이미지"></div>`:`<div class="th"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">🔗 링크 열기<br><small>${esc(s.url)}</small></a></div>`;
+    const body=!s?'<div class="th" style="color:var(--mut)">미제출</div>':thumbs(s);
     return `<div class="sc"><div><b>미션 ${m.id}</b> · ${esc(m.t)}</div>${body}<div>${s?`<span class="badge">${i.rank}등 · +${i.pts}점</span> <small>${esc(s.memo)}</small>`:""}</div></div>`;
   }).join("");
 }
@@ -294,21 +306,26 @@ $("tf").addEventListener("submit",async e=>{
 
 $("f").addEventListener("submit",async e=>{
   e.preventDefault();if(busy)return;if(!sb)return toast("서버 설정이 필요해요");
-  const team=$("team").value,m=+$("mis").value,memo=$("memo").value.trim(),file=$("img").files[0],link=$("link").value.trim();
+  const team=$("team").value,m=+$("mis").value,memo=$("memo").value.trim(),fl=Array.from($("img").files),links=$("link").value.split(/\s+/).map(x=>x.trim()).filter(Boolean);
   if(!team)return toast("먼저 팀을 등록해 주세요");
-  if(!file&&!link)return toast("이미지 또는 링크를 올려야 제출돼요!");
-  if(link&&!/^https:\/\//i.test(link))return toast("링크는 https:// 로 시작해야 해요");
+  if(!fl.length&&!links.length)return toast("이미지·파일 또는 링크를 올려야 제출돼요!");
+  if(links.some(l=>!okUrl(l)))return toast("링크는 https:// 로 시작해야 해요");
+  if(fl.length+links.length>12)return toast("한 번에 최대 12개까지 올릴 수 있어요");
   if(Object.entries(subs).some(([id,s])=>s.team===team&&s.m===m&&!voids[id]))return toast("이미 제출한 미션이에요 (무효 시 재제출 가능)");
   busy=true;$("sbtn").disabled=true;$("sbtn").textContent="올리는 중… ⏳";
   try{
-    const id=rid("s");let kind="link",url=link;
-    if(file){
-      const blob=await shrink(file),path=`${team}/${id}.jpg`;
-      const up=await sb.storage.from("proofs").upload(path,blob,{contentType:blob.type||"image/jpeg"});
+    const id=rid("s");const items=[];
+    for(let i=0;i<fl.length;i++){
+      $("sbtn").textContent=`올리는 중… ${i+1}/${fl.length} ⏳`;
+      const f0=fl[i],isImg=/^image\//.test(f0.type);
+      const blob=isImg?await shrink(f0):f0,ext=isImg?"jpg":((f0.name.split(".").pop()||"bin").replace(/[^a-z0-9]/gi,"").slice(0,8)||"bin");
+      const path=`${team}/${id}_${i}.${ext}`;
+      const up=await sb.storage.from("proofs").upload(path,blob,{contentType:blob.type||f0.type||"application/octet-stream"});
       if(up.error)throw up.error;
-      kind="img";url=sb.storage.from("proofs").getPublicUrl(path).data.publicUrl;
+      items.push({k:isImg?"img":"file",u:sb.storage.from("proofs").getPublicUrl(path).data.publicUrl,n:f0.name});
     }
-    const {error}=await sb.from("submissions").insert({id,team,m,kind,url,memo});
+    links.forEach(u=>items.push({k:"link",u}));
+    const {error}=await sb.from("submissions").insert({id,team,m,kind:items[0].k==="img"?"img":"link",url:items[0].u,memo,files:items});
     if(error)throw error;
     $("img").value="";$("link").value="";$("memo").value="";await safeRefresh();
   }catch(err){toast("제출 실패: 다시 시도해 주세요")}
