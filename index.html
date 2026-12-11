@@ -73,6 +73,9 @@ button.ok{background:#1faa62}button.no{background:#d13b4b}
 .badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:800;background:var(--green);color:#063}
 .badge.v{background:var(--red);color:#fff}
 #lb{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:20;display:none;place-items:center}#lb img{max-width:94vw;max-height:94vh}
+.nav{display:flex;gap:8px;margin-top:10px}.nav a{color:#fff;text-decoration:none;background:rgba(255,255,255,.14);padding:8px 14px;border-radius:99px;font-weight:800;font-size:14px}.nav a.on{background:var(--gold);color:#0b2a6f}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}.tab{width:auto;font-size:15px;padding:10px 14px;box-shadow:none;background:rgba(255,255,255,.16)}.tab.on{background:var(--gold);color:#0b2a6f}
+.rg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}@media(max-width:900px){.rg{grid-template-columns:1fr}}.rg .th{height:min(32vh,300px)}
 </style>
 </head>
 <body class="scr">
@@ -84,6 +87,7 @@ button.ok{background:#1faa62}button.no{background:#d13b4b}
 <div class="live" id="live">● LIVE</div>
 </header>
 <div class="warn" id="warn"></div>
+<nav class="nav"><a href="#" id="nPlay">🏆 실시간 순위</a><a href="#results" id="nRes">🖼 결과 갤러리</a></nav>
 
 <!-- 참가자 / 현장 스크린 -->
 <div id="vPlay" class="grid">
@@ -113,6 +117,8 @@ button.ok{background:#1faa62}button.no{background:#d13b4b}
 </aside>
 </div>
 
+<div id="vRes" style="display:none"><section class="card" style="margin-top:14px"><h2>🖼 팀별 결과물</h2><div class="tabs" id="resTabs"></div><div class="rg" id="resBody"></div></section></div>
+
 <!-- 운영진 -->
 <div id="vAdm" style="display:none">
 <section class="card" style="margin-top:14px">
@@ -133,11 +139,11 @@ button.ok{background:#1faa62}button.no{background:#d13b4b}
 <script>
 const MISSIONS=[
  {id:1,t:"메타 광고 상위 10~20% 뷰티 광고 찾기",s:"최근 7일 · 1분 미션"},
- {id:3,t:"특정 장면·대사가 나오는 뷰티 광고 찾기",s:"영상 내용·음성 검색"},
- {id:4,t:"경쟁 브랜드 2곳 광고 소재 비교",s:"브랜드 아카이브 활용"},
- {id:5,t:"크롬 익스텐션으로 보드에 게시물 저장",s:"3개 계정 · 4주 전 콘텐츠"},
- {id:6,t:"인플루언서 콘텐츠 성과 합산 퀴즈",s:"조회수 중앙값 + 참여율 + …"},
- {id:7,t:"신규 브랜드 레퍼런스 3개 + AI 시안",s:"레퍼런스·선정 이유·시안 제출"}
+ {id:2,t:"특정 장면·대사가 나오는 뷰티 광고 찾기",s:"영상 내용·음성 검색"},
+ {id:3,t:"경쟁 브랜드 2곳 광고 소재 비교",s:"브랜드 아카이브 활용"},
+ {id:4,t:"크롬 익스텐션으로 보드에 게시물 저장",s:"3개 계정 · 4주 전 콘텐츠"},
+ {id:5,t:"인플루언서 콘텐츠 성과 합산 퀴즈",s:"조회수 중앙값 + 참여율 + …"},
+ {id:6,t:"신규 브랜드 레퍼런스 3개 + AI 시안",s:"레퍼런스·선정 이유·시안 제출"}
 ];
 const PTS=[100,80,60,50,40,30], MAXTEAMS=6;
 let teams=[],subs={},voids={},db=null,assets=null,isAdmin=false,loaded=false,seen=new Set(),prevRank={},busy=false;
@@ -221,17 +227,35 @@ function renderAdmin(){
   }).join(""):'<div class="empty">조건에 맞는 제출물이 없어요.</div>';
   $("admTeams").innerHTML=teams.map(t=>`<span>${esc(t.name)} <button class="sm no" data-delteam="${t.id}">삭제</button></span>`).join("")||"<span>등록된 팀 없음</span>";
 }
+const isResView=()=>location.hash==="#results";
+let resTeam="";
+function renderResults(){
+  const {list,info}=compute();
+  if(!list.length){$("resTabs").innerHTML="";$("resBody").innerHTML='<div class="empty">아직 등록된 팀이 없어요.</div>';return}
+  if(!list.some(t=>t.id===resTeam))resTeam=list[0].id;
+  $("resTabs").innerHTML=list.map((t,i)=>`<button class="tab ${t.id===resTeam?"on":""}" data-rteam="${t.id}">${["🥇","🥈","🥉"][i]||(i+1)+"위"} ${esc(tName(t.id))} · ${t.pts}점</button>`).join("");
+  const mine={};
+  Object.entries(subs).forEach(([id,s])=>{if(s.team===resTeam&&!voids[id]&&info[id]&&!info[id].dup)mine[s.m]={id,...s}});
+  $("resBody").innerHTML=MISSIONS.map(m=>{
+    const s=mine[m.id],i=s?info[s.id]:null;
+    const body=!s?'<div class="th" style="color:var(--mut)">미제출</div>':s.kind==="img"?`<div class="th"><img src="${esc(s.url)}" data-zoom="${esc(s.url)}" alt="제출 이미지"></div>`:`<div class="th"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">🔗 링크 열기<br><small>${esc(s.url)}</small></a></div>`;
+    return `<div class="sc"><div><b>미션 ${m.id}</b> · ${esc(m.t)}</div>${body}<div>${s?`<span class="badge">${i.rank}등 · +${i.pts}점</span> <small>${esc(s.memo)}</small>`:""}</div></div>`;
+  }).join("");
+}
 function view(){
-  const a=isAdminView();document.body.classList.toggle("scr",!a);
-  $("vPlay").style.display=a?"none":"";$("vAdm").style.display=a?"":"none";
-  $("live").textContent=a?"🛡 운영진 모드":"● LIVE";$("live").classList.toggle("adm",a);
+  const r=isAdminView()?"admin":isResView()?"results":"play";
+  document.body.classList.toggle("scr",r==="play");
+  $("vPlay").style.display=r==="play"?"":"none";$("vRes").style.display=r==="results"?"":"none";$("vAdm").style.display=r==="admin"?"":"none";
+  $("nPlay").classList.toggle("on",r==="play");$("nRes").classList.toggle("on",r==="results");
+  $("live").textContent=r==="admin"?"🛡 운영진 모드":"● LIVE";$("live").classList.toggle("adm",r==="admin");
   renderAll();
 }
 function renderAll(){
   if(isAdminView()){renderAdmin();return}
+  if(isResView()){renderResults();return}
   renderForm();renderBoard();renderFeed();
 }
-addEventListener("hashchange",view);addEventListener("resize",()=>{if(!isAdminView())renderBoard()});
+addEventListener("hashchange",view);addEventListener("resize",()=>{if(!isAdminView()&&!isResView())renderBoard()});
 
 let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),3500)}
 function confetti(){for(let i=0;i<40;i++){const e=document.createElement("i");e.textContent=["🎉","⭐","❄","🎁"][i%4];e.style.cssText=`position:fixed;top:-20px;left:${Math.random()*100}%;font-size:${16+Math.random()*18}px;z-index:8;pointer-events:none;font-style:normal;transition:transform ${2+Math.random()*1.5}s ease-in,opacity 2.5s`;document.body.appendChild(e);requestAnimationFrame(()=>{e.style.transform=`translateY(105vh) rotate(${Math.random()*720}deg)`;e.style.opacity=0});setTimeout(()=>e.remove(),4000)}}
@@ -299,6 +323,7 @@ async function adminLogin(p){
 document.addEventListener("click",async e=>{
   const d=e.target.dataset||{};
   try{
+    if(d.rteam){resTeam=d.rteam;renderResults();return}
     if(d.zoom){const lb=$("lb");lb.innerHTML=`<img src="${esc(d.zoom)}" alt="">`;lb.style.display="grid";return}
     if(e.target.closest("#lb")){$("lb").style.display="none";return}
     if(e.target.id==="toScreen"){location.hash="";return}
