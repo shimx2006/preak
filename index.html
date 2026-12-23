@@ -112,7 +112,7 @@ textarea{font:inherit;border-radius:12px;border:0;padding:12px;width:100%;backgr
 <input type="text" id="memo" placeholder="한 줄 메모 (선택)" maxlength="200">
 <button type="submit" id="sbtn">제출하고 순위 올리기 🚀</button>
 </form>
-<div class="note">이미지·PDF·링크를 여러 개 함께 올릴 수 있어요(최대 12개). 하나는 꼭 있어야 제출돼요. 같은 팀은 노트북 2대 중 어디서 내도 한 팀! 운영진이 확인 후 부적합하면 무효 처리되고, 이 경우 다시 제출할 수 있어요.</div>
+<div class="note">이미지·PDF·링크를 여러 개 함께 올릴 수 있어요(최대 12개). 하나는 꼭 있어야 제출돼요. 같은 미션을 노트북 여러 대에서 나눠 여러 번 제출해도 돼요! 순위와 점수는 가장 먼저 낸 제출 기준이고, 결과물은 한데 합쳐 보여요. 같은 팀은 노트북 2대 중 어디서 내도 한 팀! 운영진이 확인 후 부적합하면 무효 처리되고, 이 경우 다시 제출할 수 있어요.</div>
 </section>
 </aside>
 <aside style="display:grid;gap:16px;align-content:start">
@@ -211,8 +211,8 @@ function renderBoard(){
 }
 function renderFeed(){
   const {info}=compute();
-  const l=Object.entries(subs).filter(([id,s])=>!voids[id]&&info[id]&&!info[id].dup).map(([id,s])=>({id,...s})).sort((a,b)=>b.ts-a.ts).slice(0,20);
-  $("feed").innerHTML=l.length?l.map(x=>`<div><time>${fmt(x.ts)}</time><b>${esc(tName(x.team))}</b> · 미션 ${x.m} ${getItems(x).length>1?"📎×"+getItems(x).length:(x.kind==="img"?"🖼":"🔗")} <b style="color:var(--gold)">+${info[x.id].pts}</b></div>`).join(""):"<div>아직 제출이 없어요. 첫 주인공은?</div>";
+  const l=Object.entries(subs).filter(([id,s])=>!voids[id]&&info[id]).map(([id,s])=>({id,...s})).sort((a,b)=>b.ts-a.ts).slice(0,20);
+  $("feed").innerHTML=l.length?l.map(x=>`<div><time>${fmt(x.ts)}</time><b>${esc(tName(x.team))}</b> · 미션 ${x.m} ${getItems(x).length>1?"📎×"+getItems(x).length:(x.kind==="img"?"🖼":"🔗")} <b style="color:var(--gold)">${info[x.id].dup?"추가 제출":"+"+info[x.id].pts}</b></div>`).join(""):"<div>아직 제출이 없어요. 첫 주인공은?</div>";
 }
 function renderForm(){
   const tv=$("team").value,mv=$("mis").value;
@@ -235,7 +235,7 @@ function renderAdmin(){
   $("sg").innerHTML=l.length?l.map(s=>{
     const v=!!voids[s.id],i=info[s.id]||{};
     const body=thumbs(s);
-    return `<div class="sc ${v?"void":""}">${body}<div><b>${esc(tName(s.team))}</b> · 미션 ${s.m}<br><small>${fmt(s.ts)} 제출 ${s.memo?"· "+esc(s.memo):""}</small></div><div>${v?'<span class="badge v">무효</span>':`<span class="badge">유효${i.rank?` · ${i.rank}등 +${i.pts}점`:i.dup?" · 중복":""}</span>`}</div><div>${v?`<button class="sm ok" data-restore="${s.id}">복구</button>`:`<button class="sm no" data-void="${s.id}">무효 처리</button>`}</div></div>`;
+    return `<div class="sc ${v?"void":""}">${body}<div><b>${esc(tName(s.team))}</b> · 미션 ${s.m}<br><small>${fmt(s.ts)} 제출 ${s.memo?"· "+esc(s.memo):""}</small></div><div>${v?'<span class="badge v">무효</span>':`<span class="badge">유효${i.rank?` · ${i.rank}등 +${i.pts}점`:i.dup?" · 추가 제출 (점수는 첫 제출 기준)":""}</span>`}</div><div>${v?`<button class="sm ok" data-restore="${s.id}">복구</button>`:`<button class="sm no" data-void="${s.id}">무효 처리</button>`}</div></div>`;
   }).join(""):'<div class="empty">조건에 맞는 제출물이 없어요.</div>';
   $("admTeams").innerHTML=teams.map(t=>`<span>${esc(t.name)} <button class="sm no" data-delteam="${t.id}">삭제</button></span>`).join("")||"<span>등록된 팀 없음</span>";
 }
@@ -248,22 +248,21 @@ function renderResults(){
   const {list,info}=compute();
   $("resMode").innerHTML=`<button class="tab ${resMode==="team"?"on":""}" data-rmode="team">👥 팀별 보기</button><button class="tab ${resMode==="mission"?"on":""}" data-rmode="mission">🎯 미션별 보기</button>`;
   if(!list.length){$("resTabs").innerHTML="";$("resBody").innerHTML='<div class="empty">아직 등록된 팀이 없어요.</div>';return}
-  const valid=Object.entries(subs).filter(([id])=>!voids[id]&&info[id]&&!info[id].dup).map(([id,x])=>({id,...x}));
+  const valid=Object.entries(subs).filter(([id])=>!voids[id]&&info[id]).map(([id,x])=>({id,...x}));
+  const grp=(team,mid)=>{const g=valid.filter(x=>x.team===team&&x.m===mid).sort((p,q)=>p.ts-q.ts);const p=g.find(x=>!info[x.id].dup);if(!p)return null;return {i:info[p.id],sub:{files:g.flatMap(getItems),memo:g.map(x=>x.memo).filter(Boolean).join(" / ")}}};
   if(resMode==="mission"){
-    $("resTabs").innerHTML=MISSIONS.map(m=>`<button class="tab ${m.id===resMis?"on":""}" data-rmis="${m.id}">미션 ${m.id} · ${valid.filter(x=>x.m===m.id).length}팀</button>`).join("");
+    $("resTabs").innerHTML=MISSIONS.map(m=>`<button class="tab ${m.id===resMis?"on":""}" data-rmis="${m.id}">미션 ${m.id} · ${list.filter(t=>grp(t.id,m.id)).length}팀</button>`).join("");
     const m=MISSIONS.find(x=>x.id===resMis)||MISSIONS[0];
-    const ls=valid.filter(x=>x.m===m.id).sort((p,q)=>info[p.id].rank-info[q.id].rank);
-    const done=new Set(ls.map(x=>x.team));
+    const ls=list.map(t=>({t,g:grp(t.id,m.id)})).filter(o=>o.g).sort((p,q)=>p.g.i.rank-q.g.i.rank);
+    const done=new Set(ls.map(o=>o.t.id));
     $("resBody").innerHTML=`<div style="grid-column:1/-1;font-size:18px"><b>미션 ${m.id}</b> · ${esc(m.t)}<br><small style="color:var(--mut)">${esc(m.s)}</small></div>`
-      +ls.map(x=>card(`<b>${info[x.id].rank}등 · ${esc(tName(x.team))}</b>`,x,info[x.id])).join("")
+      +ls.map(o=>card(`<b>${o.g.i.rank}등 · ${esc(tName(o.t.id))}</b>`,o.g.sub,o.g.i)).join("")
       +list.filter(t=>!done.has(t.id)).map(t=>card(`<b>${esc(tName(t.id))}</b>`,null)).join("");
     return;
   }
   if(!list.some(t=>t.id===resTeam))resTeam=list[0].id;
   $("resTabs").innerHTML=list.map((t,i)=>`<button class="tab ${t.id===resTeam?"on":""}" data-rteam="${t.id}">${["🥇","🥈","🥉"][i]||(i+1)+"위"} ${esc(tName(t.id))} · ${t.pts}점</button>`).join("");
-  const mine={};
-  valid.forEach(x=>{if(x.team===resTeam)mine[x.m]=x});
-  $("resBody").innerHTML=MISSIONS.map(m=>{const x=mine[m.id];return card(`<b>미션 ${m.id}</b> · ${esc(m.t)}`,x,x?info[x.id]:null)}).join("");
+  $("resBody").innerHTML=MISSIONS.map(m=>{const g=grp(resTeam,m.id);return card(`<b>미션 ${m.id}</b> · ${esc(m.t)}`,g&&g.sub,g&&g.i)}).join("");
 }
 function view(){
   const r=isAdminView()?"admin":isResView()?"results":"play";
@@ -322,7 +321,6 @@ $("f").addEventListener("submit",async e=>{
   if(!fl.length&&!links.length)return toast("이미지·파일 또는 링크를 올려야 제출돼요!");
   if(links.some(l=>!okUrl(l)))return toast("링크는 https:// 로 시작해야 해요");
   if(fl.length+links.length>12)return toast("한 번에 최대 12개까지 올릴 수 있어요");
-  if(Object.entries(subs).some(([id,s])=>s.team===team&&s.m===m&&!voids[id]))return toast("이미 제출한 미션이에요 (무효 시 재제출 가능)");
   busy=true;$("sbtn").disabled=true;$("sbtn").textContent="올리는 중… ⏳";
   try{
     const id=rid("s");const items=[];
