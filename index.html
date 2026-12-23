@@ -122,7 +122,7 @@ textarea{font:inherit;border-radius:12px;border:0;padding:12px;width:100%;backgr
 </aside>
 </div>
 
-<div id="vRes" style="display:none"><section class="card" style="margin-top:14px"><h2>🖼 팀별 결과물</h2><div class="tabs" id="resTabs"></div><div class="rg" id="resBody"></div></section></div>
+<div id="vRes" style="display:none"><section class="card" style="margin-top:14px"><h2>🖼 팀별 결과물</h2><div class="tabs" id="resMode"></div><div class="tabs" id="resTabs"></div><div class="rg" id="resBody"></div></section></div>
 
 <!-- 운영진 -->
 <div id="vAdm" style="display:none">
@@ -143,12 +143,12 @@ textarea{font:inherit;border-radius:12px;border:0;padding:12px;width:100%;backgr
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 const MISSIONS=[
- {id:1,t:"메타 광고 상위 10~20% 뷰티 광고 찾기",s:"최근 7일 · 1분 미션"},
- {id:2,t:"특정 장면·대사가 나오는 뷰티 광고 찾기",s:"영상 내용·음성 검색"},
- {id:3,t:"경쟁 브랜드 2곳 광고 소재 비교",s:"브랜드 아카이브 활용"},
- {id:4,t:"크롬 익스텐션으로 보드에 게시물 저장",s:"3개 계정 · 4주 전 콘텐츠"},
- {id:5,t:"인플루언서 콘텐츠 성과 합산 퀴즈",s:"조회수 중앙값 + 참여율 + …"},
- {id:6,t:"신규 브랜드 레퍼런스 3개 + AI 시안",s:"레퍼런스·선정 이유·시안 제출"}
+ {id:1,t:"위닝 광고를 찾아라!",s:"최근 7일 메타 광고 · 노출 상위 10~20% 식품 광고"},
+ {id:2,t:"구매 욕구를 자극하는 광고를 찾아라!",s:"사용 전후·하루 만에 달라지는 변화를 담은 뷰티 광고"},
+ {id:3,t:"특정 장면과 대사가 담긴 광고를 찾아라!",s:"사용 후 놀라는 표정이 나오는 가전/디지털 광고 영상"},
+ {id:4,t:"레퍼런스를 내 보드에 담아라!",s:"게시물 3개 저장 · 보드 '마은파 n팀' 화면 캡처"},
+ {id:5,t:"인플루언서 데이터를 분석하라!",s:"4개 수치 합산 · 계산 메모 캡처"},
+ {id:6,t:"릴스 광고 스크립트를 제작하라!",s:"푸른 크림 · 참고 릴스 링크 + 스크립트 캡처"}
 ];
 const PTS=[100,80,60,50,40,30], MAXTEAMS=6;
 let teams=[],subs={},voids={},db=null,assets=null,isAdmin=false,loaded=false,seen=new Set(),prevRank={},busy=false;
@@ -163,10 +163,10 @@ const isAdminView=()=>location.hash==="#admin";
 // 유효 제출만 순서대로 점수
 function compute(){
   const alive=Object.entries(subs).map(([id,s])=>({id,...s})).filter(s=>!voids[s.id]&&teams.some(t=>t.id===s.team));
-  const info={},tot={},winners={};
+  const info={},tot={},winners={},counts={};
   teams.forEach(t=>tot[t.id]={id:t.id,pts:0,done:{},last:0});
   MISSIONS.forEach(m=>{
-    const used=new Set();
+    const used=new Set();counts[m.id]=used;
     alive.filter(s=>s.m===m.id).sort((a,b)=>a.ts-b.ts).forEach(s=>{
       if(used.has(s.team)){info[s.id]={dup:true};return}
       const k=used.size;used.add(s.team);
@@ -176,7 +176,7 @@ function compute(){
     });
   });
   const list=Object.values(tot).sort((a,b)=>b.pts-a.pts||(a.last||9e15)-(b.last||9e15)||teams.findIndex(t=>t.id===a.id)-teams.findIndex(t=>t.id===b.id));
-  return {list,winners,info};
+  return {list,winners,info,counts};
 }
 
 const getItems=s=>Array.isArray(s.files)&&s.files.length?s.files:[{k:s.kind,u:s.url}];
@@ -188,7 +188,7 @@ function thumbs(s){
 }
 const rowEls={};
 function renderBoard(){
-  const {list,winners}=compute(), b=$("board");
+  const {list,winners,counts}=compute(), b=$("board");
   const n=Math.max(list.length,1);
   const P=Math.max(72,Math.min(120,Math.floor((b.parentElement.clientHeight-64)/Math.max(MAXTEAMS,n))||76));
   b.style.height=(n*P)+"px";
@@ -207,7 +207,7 @@ function renderBoard(){
     if(loaded&&prevRank[T.id]!==undefined&&prevRank[T.id]!==rank)el.classList.add("pop");
     prevRank[T.id]=rank;
   });
-  $("missions").innerHTML=MISSIONS.map(m=>{const w=winners[m.id];return `<div class="m"><div class="n">${m.id}</div><div class="t">${esc(m.t)}<small>${esc(m.s)}</small></div><div class="w">${w?"🏁 "+esc(tName(w))+"<br>선착":"아직 아무도!"}</div></div>`}).join("");
+  $("missions").innerHTML=MISSIONS.map(m=>{const w=winners[m.id];return `<div class="m"><div class="n">${m.id}</div><div class="t">${esc(m.t)}<small>${esc(m.s)}</small></div><div class="w">${w?"🏁 "+esc(tName(w))+"<br>선착":"아직 아무도!"}<br>${counts[m.id]?counts[m.id].size:0}팀 제출</div></div>`}).join("");
 }
 function renderFeed(){
   const {info}=compute();
@@ -240,19 +240,30 @@ function renderAdmin(){
   $("admTeams").innerHTML=teams.map(t=>`<span>${esc(t.name)} <button class="sm no" data-delteam="${t.id}">삭제</button></span>`).join("")||"<span>등록된 팀 없음</span>";
 }
 const isResView=()=>location.hash==="#results";
-let resTeam="";
+let resTeam="",resMode="team",resMis=1;
+function card(title,sub,i){
+  return `<div class="sc"><div>${title}</div>${sub?thumbs(sub):'<div class="th" style="color:var(--mut)">미제출</div>'}<div>${sub?`<span class="badge">${i.rank}등 · +${i.pts}점</span> <small>${esc(sub.memo)}</small>`:""}</div></div>`;
+}
 function renderResults(){
   const {list,info}=compute();
+  $("resMode").innerHTML=`<button class="tab ${resMode==="team"?"on":""}" data-rmode="team">👥 팀별 보기</button><button class="tab ${resMode==="mission"?"on":""}" data-rmode="mission">🎯 미션별 보기</button>`;
   if(!list.length){$("resTabs").innerHTML="";$("resBody").innerHTML='<div class="empty">아직 등록된 팀이 없어요.</div>';return}
+  const valid=Object.entries(subs).filter(([id])=>!voids[id]&&info[id]&&!info[id].dup).map(([id,x])=>({id,...x}));
+  if(resMode==="mission"){
+    $("resTabs").innerHTML=MISSIONS.map(m=>`<button class="tab ${m.id===resMis?"on":""}" data-rmis="${m.id}">미션 ${m.id} · ${valid.filter(x=>x.m===m.id).length}팀</button>`).join("");
+    const m=MISSIONS.find(x=>x.id===resMis)||MISSIONS[0];
+    const ls=valid.filter(x=>x.m===m.id).sort((p,q)=>info[p.id].rank-info[q.id].rank);
+    const done=new Set(ls.map(x=>x.team));
+    $("resBody").innerHTML=`<div style="grid-column:1/-1;font-size:18px"><b>미션 ${m.id}</b> · ${esc(m.t)}<br><small style="color:var(--mut)">${esc(m.s)}</small></div>`
+      +ls.map(x=>card(`<b>${info[x.id].rank}등 · ${esc(tName(x.team))}</b>`,x,info[x.id])).join("")
+      +list.filter(t=>!done.has(t.id)).map(t=>card(`<b>${esc(tName(t.id))}</b>`,null)).join("");
+    return;
+  }
   if(!list.some(t=>t.id===resTeam))resTeam=list[0].id;
   $("resTabs").innerHTML=list.map((t,i)=>`<button class="tab ${t.id===resTeam?"on":""}" data-rteam="${t.id}">${["🥇","🥈","🥉"][i]||(i+1)+"위"} ${esc(tName(t.id))} · ${t.pts}점</button>`).join("");
   const mine={};
-  Object.entries(subs).forEach(([id,s])=>{if(s.team===resTeam&&!voids[id]&&info[id]&&!info[id].dup)mine[s.m]={id,...s}});
-  $("resBody").innerHTML=MISSIONS.map(m=>{
-    const s=mine[m.id],i=s?info[s.id]:null;
-    const body=!s?'<div class="th" style="color:var(--mut)">미제출</div>':thumbs(s);
-    return `<div class="sc"><div><b>미션 ${m.id}</b> · ${esc(m.t)}</div>${body}<div>${s?`<span class="badge">${i.rank}등 · +${i.pts}점</span> <small>${esc(s.memo)}</small>`:""}</div></div>`;
-  }).join("");
+  valid.forEach(x=>{if(x.team===resTeam)mine[x.m]=x});
+  $("resBody").innerHTML=MISSIONS.map(m=>{const x=mine[m.id];return card(`<b>미션 ${m.id}</b> · ${esc(m.t)}`,x,x?info[x.id]:null)}).join("");
 }
 function view(){
   const r=isAdminView()?"admin":isResView()?"results":"play";
@@ -341,6 +352,8 @@ document.addEventListener("click",async e=>{
   const d=e.target.dataset||{};
   try{
     if(d.rteam){resTeam=d.rteam;renderResults();return}
+    if(d.rmode){resMode=d.rmode;renderResults();return}
+    if(d.rmis){resMis=+d.rmis;renderResults();return}
     if(d.zoom){const lb=$("lb");lb.innerHTML=`<img src="${esc(d.zoom)}" alt="">`;lb.style.display="grid";return}
     if(e.target.closest("#lb")){$("lb").style.display="none";return}
     if(e.target.id==="toScreen"){location.hash="";return}
