@@ -81,6 +81,10 @@ textarea{font:inherit;border-radius:12px;border:0;padding:12px;width:100%;backgr
 .sc .th .mf.one{display:block;height:100%}.sc .th .mf img{width:100%;height:120px;object-fit:contain;background:rgba(0,0,0,.2);border-radius:8px;cursor:zoom-in}.sc .th .mf.one img{height:100%}
 .sc .th .mf a{display:block;padding:6px;font-size:13px}
 .sc .th.m{height:auto;max-height:340px;overflow:auto;align-items:start;padding:6px}
+.dz{border:2px dashed rgba(255,255,255,.55);border-radius:12px;padding:16px 10px;text-align:center;cursor:pointer;background:rgba(255,255,255,.08);font-size:14px;line-height:1.5}.dz.on{background:rgba(255,255,255,.22)}
+.pv{display:flex;gap:8px;flex-wrap:wrap}.pv>div{position:relative}.pv img,.pv .pdf{width:64px;height:64px;object-fit:cover;border-radius:8px;background:rgba(0,0,0,.25);display:grid;place-items:center;font-size:24px}
+.pv b{position:absolute;top:-6px;right:-6px;background:var(--red);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:12px;cursor:pointer}
+.dots b.half{background:linear-gradient(90deg,var(--green) 50%,#d5deef 50%)}
 </style>
 </head>
 <body class="scr">
@@ -105,19 +109,19 @@ textarea{font:inherit;border-radius:12px;border:0;padding:12px;width:100%;backgr
 <div class="hr"></div>
 <h2>🎁 완성본 제출</h2>
 <form id="f">
-<select id="team"></select><select id="mis"></select>
-<input type="file" id="img" accept="image/*,.pdf" multiple>
+<select id="team"></select><select id="sub"><option value="A">A조 (첫 번째 두 명)</option><option value="B">B조 (두 번째 두 명)</option></select><select id="mis"></select>
+<div class="dz" id="dz" tabindex="0">📋 이미지를 <b>Ctrl+V</b>로 붙여넣기 · 끌어다 놓기 · 클릭해서 선택<br><small id="dzc" style="color:var(--mut)">첨부 0개</small></div><input type="file" id="img" accept="image/*,.pdf" multiple style="display:none"><div class="pv" id="pv"></div>
 <div class="or">— 또는 —</div>
 <textarea id="link" rows="2" placeholder="링크 (여러 개면 한 줄에 하나씩, https://...)"></textarea>
 <input type="text" id="memo" placeholder="한 줄 메모 (선택)" maxlength="200">
 <button type="submit" id="sbtn">제출하고 순위 올리기 🚀</button>
 </form>
-<div class="note">이미지·PDF·링크를 여러 개 함께 올릴 수 있어요(최대 12개). 하나는 꼭 있어야 제출돼요. 같은 미션을 노트북 여러 대에서 나눠 여러 번 제출해도 돼요! 순위와 점수는 가장 먼저 낸 제출 기준이고, 결과물은 한데 합쳐 보여요. 같은 팀은 노트북 2대 중 어디서 내도 한 팀! 운영진이 확인 후 부적합하면 무효 처리되고, 이 경우 다시 제출할 수 있어요.</div>
+<div class="note">이미지·PDF·링크를 여러 개 함께 올릴 수 있어요(최대 12개). 하나는 꼭 있어야 제출돼요. 같은 조가 한 미션을 여러 번 나눠 제출해도 돼요! 점수는 그 조의 첫 제출 기준이고, 결과물은 합쳐 보여요. 팀 안에서 두 명씩 A조·B조로 나뉘어 각자 제출하고, 조별로 순위와 점수를 받아요. 팀 점수는 두 조의 합이에요! 운영진이 확인 후 부적합하면 무효 처리되고, 이 경우 다시 제출할 수 있어요.</div>
 </section>
 </aside>
 <aside style="display:grid;gap:16px;align-content:start">
 <section class="card"><h2>🗺 미션 현황</h2><div class="missions" id="missions"></div>
-<div class="note">미션별 제출 순서대로 100 · 80 · 60 · 50 · 40 · 30점</div></section>
+<div class="note">조별 제출 순서대로 1등 100점 → 꼴찌 50점 (조는 팀당 2개, 점수는 촘촘하게 나뉘어요)</div></section>
 <section class="card"><h2>📣 방금 제출된 미션</h2><div class="feed" id="feed"></div></section>
 </aside>
 </div>
@@ -150,7 +154,8 @@ const MISSIONS=[
  {id:5,t:"인플루언서 데이터를 분석하라!",s:"4개 수치 합산 · 계산 메모 캡처"},
  {id:6,t:"릴스 광고 스크립트를 제작하라!",s:"푸른 크림 · 참고 릴스 링크 + 스크립트 캡처"}
 ];
-const PTS=[100,80,60,50,40,30], MAXTEAMS=6;
+const MAXTEAMS=12; // 1등 100점 → 꼴찌 50점, 등록된 팀 수에 맞춰 자동으로 촘촘하게 나눔
+const ptsFor=(k,n)=>n<2?100:Math.round(100-k*50/(n-1));
 let teams=[],subs={},voids={},db=null,assets=null,isAdmin=false,loaded=false,seen=new Set(),prevRank={},busy=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -161,24 +166,27 @@ const isAdminView=()=>location.hash==="#admin";
 (()=>{const s=$("snow");for(let i=0;i<36;i++){const e=document.createElement("i");e.textContent="❄";e.style.left=Math.random()*100+"%";e.style.fontSize=(10+Math.random()*16)+"px";e.style.animationDuration=(6+Math.random()*9)+"s";e.style.animationDelay=(-Math.random()*12)+"s";s.appendChild(e)}})();
 
 // 유효 제출만 순서대로 점수
+const tid=k=>String(k).split(".")[0], subOf=k=>String(k).split(".")[1]||"A";
+const uName=k=>`${tName(tid(k))} ${subOf(k)}조`;
 function compute(){
-  const alive=Object.entries(subs).map(([id,s])=>({id,...s})).filter(s=>!voids[s.id]&&teams.some(t=>t.id===s.team));
+  const alive=Object.entries(subs).map(([id,s])=>({id,...s})).filter(s=>!voids[s.id]&&teams.some(t=>t.id===tid(s.team)));
   const info={},tot={},winners={},counts={};
-  teams.forEach(t=>tot[t.id]={id:t.id,pts:0,done:{},last:0});
+  teams.forEach(t=>tot[t.id]={id:t.id,pts:0,done:{},last:0,A:0,B:0});
+  const N=teams.length*2; // 팀당 2개 조
   MISSIONS.forEach(m=>{
-    const used=new Set();counts[m.id]=used;
+    const used=new Set();counts[m.id]=new Set();
     alive.filter(s=>s.m===m.id).sort((a,b)=>a.ts-b.ts).forEach(s=>{
-      if(used.has(s.team)){info[s.id]={dup:true};return}
-      const k=used.size;used.add(s.team);
-      const p=PTS[k]??30;info[s.id]={rank:k+1,pts:p};
-      const T=tot[s.team];T.pts+=p;T.done[m.id]=true;T.last=Math.max(T.last,s.ts);
-      if(k===0)winners[m.id]=s.team;
+      const u=tid(s.team)+"."+subOf(s.team);
+      if(used.has(u)){info[s.id]={dup:true,unit:u};return}
+      const k=used.size;used.add(u);counts[m.id].add(tid(u));
+      const p=(m.pts&&m.pts[k])||Math.max(50,ptsFor(k,N));info[s.id]={rank:k+1,pts:p,unit:u};
+      const T=tot[tid(u)];T.pts+=p;T[subOf(u)==="B"?"B":"A"]+=p;T.done[m.id]=(T.done[m.id]||0)+1;T.last=Math.max(T.last,s.ts);
+      if(k===0)winners[m.id]=tid(u);
     });
   });
   const list=Object.values(tot).sort((a,b)=>b.pts-a.pts||(a.last||9e15)-(b.last||9e15)||teams.findIndex(t=>t.id===a.id)-teams.findIndex(t=>t.id===b.id));
   return {list,winners,info,counts};
 }
-
 const getItems=s=>Array.isArray(s.files)&&s.files.length?s.files:[{k:s.kind,u:s.url}];
 const okUrl=u=>/^https:\/\//i.test(u||"");
 function thumbs(s){
@@ -190,7 +198,7 @@ const rowEls={};
 function renderBoard(){
   const {list,winners,counts}=compute(), b=$("board");
   const n=Math.max(list.length,1);
-  const P=Math.max(72,Math.min(120,Math.floor((b.parentElement.clientHeight-64)/Math.max(MAXTEAMS,n))||76));
+  const P=Math.max(56,Math.min(120,Math.floor((b.parentElement.clientHeight-64)/Math.max(6,n))||76));
   b.style.height=(n*P)+"px";
   Object.keys(rowEls).forEach(id=>{if(!list.find(t=>t.id===id)){rowEls[id].remove();delete rowEls[id]}});
   if(!list.length){b.innerHTML='<div class="empty">아직 등록된 팀이 없어요.<br>팀 이름을 등록해 주세요 🎅</div>';return}
@@ -201,8 +209,8 @@ function renderBoard(){
     el.style.height=(P-8)+"px";el.style.transform=`translateY(${rank*P}px)`;
     el.className="row"+(rank===0&&T.pts>0?" r1":"");
     el.children[0].textContent=["🥇","🥈","🥉"][rank]||(rank+1);
-    el.children[1].textContent=tName(T.id);
-    el.children[2].innerHTML=MISSIONS.map(m=>`<b class="${T.done[m.id]?"on":""}"></b>`).join("");
+    el.children[1].innerHTML=esc(tName(T.id))+`<small style="font-size:.55em;opacity:.65;margin-left:8px;font-weight:700">A ${T.A} · B ${T.B}</small>`;
+    el.children[2].innerHTML=MISSIONS.map(m=>`<b class="${T.done[m.id]===2?"on":T.done[m.id]===1?"half":""}"></b>`).join("");
     el.children[3].textContent=T.pts+"점";
     if(loaded&&prevRank[T.id]!==undefined&&prevRank[T.id]!==rank)el.classList.add("pop");
     prevRank[T.id]=rank;
@@ -212,7 +220,7 @@ function renderBoard(){
 function renderFeed(){
   const {info}=compute();
   const l=Object.entries(subs).filter(([id,s])=>!voids[id]&&info[id]).map(([id,s])=>({id,...s})).sort((a,b)=>b.ts-a.ts).slice(0,20);
-  $("feed").innerHTML=l.length?l.map(x=>`<div><time>${fmt(x.ts)}</time><b>${esc(tName(x.team))}</b> · 미션 ${x.m} ${getItems(x).length>1?"📎×"+getItems(x).length:(x.kind==="img"?"🖼":"🔗")} <b style="color:var(--gold)">${info[x.id].dup?"추가 제출":"+"+info[x.id].pts}</b></div>`).join(""):"<div>아직 제출이 없어요. 첫 주인공은?</div>";
+  $("feed").innerHTML=l.length?l.map(x=>`<div><time>${fmt(x.ts)}</time><b>${esc(uName(x.team))}</b> · 미션 ${x.m} ${getItems(x).length>1?"📎×"+getItems(x).length:(x.kind==="img"?"🖼":"🔗")} <b style="color:var(--gold)">${info[x.id].dup?"추가 제출":"+"+info[x.id].pts}</b></div>`).join(""):"<div>아직 제출이 없어요. 첫 주인공은?</div>";
 }
 function renderForm(){
   const tv=$("team").value,mv=$("mis").value;
@@ -231,38 +239,49 @@ function renderAdmin(){
   const {info}=compute();
   const all=Object.entries(subs).map(([id,s])=>({id,...s})).sort((a,b)=>b.ts-a.ts);
   $("admStat").innerHTML=`<span>전체 ${all.length}건</span><span>유효 ${all.filter(s=>!voids[s.id]).length}건</span><span>무효 ${all.filter(s=>voids[s.id]).length}건</span>`;
-  const l=all.filter(s=>(!ft||s.team===ft)&&(!fm||s.m==fm)&&(!fs||(fs==="void")===!!voids[s.id]));
+  const l=all.filter(s=>(!ft||tid(s.team)===ft)&&(!fm||s.m==fm)&&(!fs||(fs==="void")===!!voids[s.id]));
   $("sg").innerHTML=l.length?l.map(s=>{
     const v=!!voids[s.id],i=info[s.id]||{};
     const body=thumbs(s);
-    return `<div class="sc ${v?"void":""}">${body}<div><b>${esc(tName(s.team))}</b> · 미션 ${s.m}<br><small>${fmt(s.ts)} 제출 ${s.memo?"· "+esc(s.memo):""}</small></div><div>${v?'<span class="badge v">무효</span>':`<span class="badge">유효${i.rank?` · ${i.rank}등 +${i.pts}점`:i.dup?" · 추가 제출 (점수는 첫 제출 기준)":""}</span>`}</div><div>${v?`<button class="sm ok" data-restore="${s.id}">복구</button>`:`<button class="sm no" data-void="${s.id}">무효 처리</button>`}</div></div>`;
+    return `<div class="sc ${v?"void":""}">${body}<div><b>${esc(uName(s.team))}</b> · 미션 ${s.m}<br><small>${fmt(s.ts)} 제출 ${s.memo?"· "+esc(s.memo):""}</small></div><div>${v?'<span class="badge v">무효</span>':`<span class="badge">유효${i.rank?` · ${i.rank}등 +${i.pts}점`:i.dup?" · 추가 제출 (점수는 첫 제출 기준)":""}</span>`}</div><div>${v?`<button class="sm ok" data-restore="${s.id}">복구</button>`:`<button class="sm no" data-void="${s.id}">무효 처리</button>`}</div></div>`;
   }).join(""):'<div class="empty">조건에 맞는 제출물이 없어요.</div>';
   $("admTeams").innerHTML=teams.map(t=>`<span>${esc(t.name)} <button class="sm no" data-delteam="${t.id}">삭제</button></span>`).join("")||"<span>등록된 팀 없음</span>";
 }
 const isResView=()=>location.hash==="#results";
 let resTeam="",resMode="team",resMis=1;
-function card(title,sub,i){
-  return `<div class="sc"><div>${title}</div>${sub?thumbs(sub):'<div class="th" style="color:var(--mut)">미제출</div>'}<div>${sub?`<span class="badge">${i.rank}등 · +${i.pts}점</span> <small>${esc(sub.memo)}</small>`:""}</div></div>`;
+const bdg=(t,v)=>`<span class="badge${v?" v":""}">${t}</span>`;
+function card(title,sub,badge){
+  return `<div class="sc"><div>${title}</div>${sub?thumbs(sub):'<div class="th" style="color:var(--mut)">미제출</div>'}<div>${sub?`${badge} <small>${esc(sub.memo)}</small>`:""}</div></div>`;
 }
 function renderResults(){
   const {list,info}=compute();
   $("resMode").innerHTML=`<button class="tab ${resMode==="team"?"on":""}" data-rmode="team">👥 팀별 보기</button><button class="tab ${resMode==="mission"?"on":""}" data-rmode="mission">🎯 미션별 보기</button>`;
   if(!list.length){$("resTabs").innerHTML="";$("resBody").innerHTML='<div class="empty">아직 등록된 팀이 없어요.</div>';return}
   const valid=Object.entries(subs).filter(([id])=>!voids[id]&&info[id]).map(([id,x])=>({id,...x}));
-  const grp=(team,mid)=>{const g=valid.filter(x=>x.team===team&&x.m===mid).sort((p,q)=>p.ts-q.ts);const p=g.find(x=>!info[x.id].dup);if(!p)return null;return {i:info[p.id],sub:{files:g.flatMap(getItems),memo:g.map(x=>x.memo).filter(Boolean).join(" / ")}}};
+  const grp=(u,mid)=>{
+    const g=valid.filter(x=>tid(x.team)+"."+subOf(x.team)===u&&x.m===mid).sort((p,q)=>p.ts-q.ts);
+    const p=g.find(x=>!info[x.id].dup);if(!p)return null;
+    return {i:info[p.id],sub:{files:g.flatMap(getItems),memo:g.map(x=>x.memo).filter(Boolean).join(" / ")}};
+  };
+  const units=list.flatMap(t=>["A","B"].map(b=>t.id+"."+b));
   if(resMode==="mission"){
-    $("resTabs").innerHTML=MISSIONS.map(m=>`<button class="tab ${m.id===resMis?"on":""}" data-rmis="${m.id}">미션 ${m.id} · ${list.filter(t=>grp(t.id,m.id)).length}팀</button>`).join("");
+    $("resTabs").innerHTML=MISSIONS.map(m=>`<button class="tab ${m.id===resMis?"on":""}" data-rmis="${m.id}">미션 ${m.id} · ${units.filter(u=>grp(u,m.id)).length}조</button>`).join("");
     const m=MISSIONS.find(x=>x.id===resMis)||MISSIONS[0];
-    const ls=list.map(t=>({t,g:grp(t.id,m.id)})).filter(o=>o.g).sort((p,q)=>p.g.i.rank-q.g.i.rank);
-    const done=new Set(ls.map(o=>o.t.id));
+    const ls=units.map(u=>({u,g:grp(u,m.id)})).filter(o=>o.g).sort((p,q)=>p.g.i.rank-q.g.i.rank);
+    const done=new Set(ls.map(o=>o.u));
     $("resBody").innerHTML=`<div style="grid-column:1/-1;font-size:18px"><b>미션 ${m.id}</b> · ${esc(m.t)}<br><small style="color:var(--mut)">${esc(m.s)}</small></div>`
-      +ls.map(o=>card(`<b>${o.g.i.rank}등 · ${esc(tName(o.t.id))}</b>`,o.g.sub,o.g.i)).join("")
-      +list.filter(t=>!done.has(t.id)).map(t=>card(`<b>${esc(tName(t.id))}</b>`,null)).join("");
+      +ls.map(o=>card(`<b>${o.g.i.rank}등 · ${esc(uName(o.u))}</b>`,o.g.sub,bdg(`+${o.g.i.pts}점`))).join("")
+      +units.filter(u=>!done.has(u)).map(u=>card(`<b>${esc(uName(u))}</b>`,null)).join("");
     return;
   }
   if(!list.some(t=>t.id===resTeam))resTeam=list[0].id;
   $("resTabs").innerHTML=list.map((t,i)=>`<button class="tab ${t.id===resTeam?"on":""}" data-rteam="${t.id}">${["🥇","🥈","🥉"][i]||(i+1)+"위"} ${esc(tName(t.id))} · ${t.pts}점</button>`).join("");
-  $("resBody").innerHTML=MISSIONS.map(m=>{const g=grp(resTeam,m.id);return card(`<b>미션 ${m.id}</b> · ${esc(m.t)}`,g&&g.sub,g&&g.i)}).join("");
+  $("resBody").innerHTML=MISSIONS.map(m=>{
+    const gs=["A","B"].map(b=>({b,g:grp(resTeam+"."+b,m.id)}));
+    const files=gs.flatMap(o=>o.g?o.g.sub.files:[]),memo=gs.map(o=>o.g&&o.g.sub.memo?`${o.b}조: ${o.g.sub.memo}`:"").filter(Boolean).join(" / ");
+    const badge=gs.map(o=>o.g?bdg(`${o.b}조 ${o.g.i.rank}등 · +${o.g.i.pts}`):bdg(`${o.b}조 미제출`,1)).join(" ");
+    return card(`<b>미션 ${m.id}</b> · ${esc(m.t)}`,files.length?{files,memo}:null,badge);
+  }).join("");
 }
 function view(){
   const r=isAdminView()?"admin":isResView()?"results":"play";
@@ -283,7 +302,7 @@ let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("sho
 function confetti(){for(let i=0;i<40;i++){const e=document.createElement("i");e.textContent=["🎉","⭐","❄","🎁"][i%4];e.style.cssText=`position:fixed;top:-20px;left:${Math.random()*100}%;font-size:${16+Math.random()*18}px;z-index:8;pointer-events:none;font-style:normal;transition:transform ${2+Math.random()*1.5}s ease-in,opacity 2.5s`;document.body.appendChild(e);requestAnimationFrame(()=>{e.style.transform=`translateY(105vh) rotate(${Math.random()*720}deg)`;e.style.opacity=0});setTimeout(()=>e.remove(),4000)}}
 
 // 이미지 축소 (업로드 속도)
-function shrink(file){return new Promise(res=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const r=Math.min(1,1800/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=im.width*r;c.height=im.height*r;c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);res(b||file)},"image/jpeg",.88)};im.onerror=()=>res(file);im.src=u})}
+function shrink(file){return new Promise(res=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const r=Math.min(1,1800/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=im.width*r;c.height=im.height*r;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);res(b||file)},"image/jpeg",.88)};im.onerror=()=>res(file);im.src=u})}
 
 const SB_URL="https://nisevvqzylefbvxrtrgq.supabase.co", SB_KEY="sb_publishable_IwE9PsqNz0q1ebePKKIuXQ_dfCARd43";
 let sb=null,pw="";
@@ -298,7 +317,7 @@ async function refresh(){
   voids={};c.data.forEach(r=>voids[r.id]=true);
   const fresh=Object.keys(next).filter(id=>!seen.has(id));
   subs=next;renderAll();
-  if(loaded&&!isAdminView())fresh.forEach(id=>{toast(`🎅 ${tName(next[id].team)} 팀이 미션 ${next[id].m} 제출!`);confetti()});
+  if(loaded&&!isAdminView())fresh.forEach(id=>{toast(`🎅 ${uName(next[id].team)}이 미션 ${next[id].m} 제출!`);confetti()});
   Object.keys(next).forEach(id=>seen.add(id));loaded=true;
 }
 const safeRefresh=()=>refresh().catch(()=>{});
@@ -316,7 +335,7 @@ $("tf").addEventListener("submit",async e=>{
 
 $("f").addEventListener("submit",async e=>{
   e.preventDefault();if(busy)return;if(!sb)return toast("서버 설정이 필요해요");
-  const team=$("team").value,m=+$("mis").value,memo=$("memo").value.trim(),fl=Array.from($("img").files),links=$("link").value.split(/\s+/).map(x=>x.trim()).filter(Boolean);
+  const team=$("team").value,m=+$("mis").value,memo=$("memo").value.trim(),fl=pend.slice(),links=$("link").value.split(/\s+/).map(x=>x.trim()).filter(Boolean);
   if(!team)return toast("먼저 팀을 등록해 주세요");
   if(!fl.length&&!links.length)return toast("이미지·파일 또는 링크를 올려야 제출돼요!");
   if(links.some(l=>!okUrl(l)))return toast("링크는 https:// 로 시작해야 해요");
@@ -334,9 +353,9 @@ $("f").addEventListener("submit",async e=>{
       items.push({k:isImg?"img":"file",u:sb.storage.from("proofs").getPublicUrl(path).data.publicUrl,n:f0.name});
     }
     links.forEach(u=>items.push({k:"link",u}));
-    const {error}=await sb.from("submissions").insert({id,team,m,kind:items[0].k==="img"?"img":"link",url:items[0].u,memo,files:items});
+    const {error}=await sb.from("submissions").insert({id,team:team+"."+$("sub").value,m,kind:items[0].k==="img"?"img":"link",url:items[0].u,memo,files:items});
     if(error)throw error;
-    $("img").value="";$("link").value="";$("memo").value="";await safeRefresh();
+    pend=[];renderPv();$("link").value="";$("memo").value="";await safeRefresh();
   }catch(err){toast("제출 실패: 다시 시도해 주세요")}
   busy=false;$("sbtn").disabled=false;$("sbtn").textContent="제출하고 순위 올리기 🚀";
 });
@@ -366,6 +385,31 @@ document.addEventListener("click",async e=>{
   }catch(_){toast("처리 실패")}
 });
 ["fTeam","fMis","fSt"].forEach(id=>$(id).addEventListener("change",renderAdmin));
+
+let pend=[],pvUrls=[];
+function addFiles(list){
+  Array.from(list||[]).forEach(f=>{if(f&&(/^image\//.test(f.type)||/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name))&&pend.length<12)pend.push(f)});
+  renderPv();
+}
+function renderPv(){
+  pvUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(_){}});pvUrls=[];
+  $("pv").innerHTML=pend.map((f,i)=>{let inner;if(/^image\//.test(f.type)){const u=URL.createObjectURL(f);pvUrls.push(u);inner=`<img src="${u}" alt="">`}else inner='<span class="pdf">📄</span>';return `<div>${inner}<b data-rm="${i}">✕</b></div>`}).join("");
+  $("dzc").textContent=`첨부 ${pend.length}개 (최대 12개)`;
+}
+document.addEventListener("paste",e=>{
+  if(isAdminView()||isResView())return;
+  const cd=e.clipboardData;if(!cd)return;
+  let fs=Array.from(cd.files||[]);
+  if(!fs.length)fs=Array.from(cd.items||[]).filter(i=>i.kind==="file").map(i=>i.getAsFile());
+  fs=fs.filter(Boolean);
+  if(fs.length){e.preventDefault();addFiles(fs);toast(`📋 ${fs.length}개 붙여넣기 완료`)}
+});
+$("dz").addEventListener("click",()=>$("img").click());
+$("img").addEventListener("change",e=>{addFiles(e.target.files);e.target.value=""});
+["dragover","dragenter"].forEach(ev=>$("dz").addEventListener(ev,e=>{e.preventDefault();$("dz").classList.add("on")}));
+["dragleave","drop"].forEach(ev=>$("dz").addEventListener(ev,e=>{e.preventDefault();$("dz").classList.remove("on")}));
+$("dz").addEventListener("drop",e=>addFiles(e.dataTransfer&&e.dataTransfer.files));
+document.addEventListener("click",e=>{const r=e.target.dataset&&e.target.dataset.rm;if(r!==undefined&&r!==""){pend.splice(+r,1);renderPv()}});
 
 async function init(){
   view();
